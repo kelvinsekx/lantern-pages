@@ -7,7 +7,7 @@ syllabus_code: "BAC001"
 authors: "kelvinsekx"
 ---
 
-This module may feel way longer compared to previously completed ones. Please don't rush it. These are the basic concepts that the complex ones are built on.
+This module may feel longer compared to previously completed ones. Please don't rush it. These are the basic concepts that the complex ones are built on.
 
 <LessonObjectives
   contents={[
@@ -59,7 +59,7 @@ process.stdout.write('kelvin \n') // kelvin
 ## Command arguments with process.argv
 
 Node programs can read its command-line arguments from `process.argv`.
-Process.argv returns an array that contains the commands passed when the Node.js process was launched. The first element of this array will be the path to the Node executable (`process.execPath`), and whatever follows your node command.
+**The process arguments vector** (`process.argv`) returns an array that contains the commands passed when the Node.js process was launched. The first element of this array will be the path to the Node executable (`process.execPath`), and whatever follows your node command.
 
 Run this in a REPL
 
@@ -121,8 +121,6 @@ $ node argv1.js
 
 ## Environment variables with process.env
 
-Node programs can be given special variables,  Unix-style environment variables. They are available through **process.env**.
-
 <LongAside subject="Unix-style environment variables?">
 We could have written that sentence as: **_Node programs can also take input from environment variables_**. The adjective Unix-style is to emphasize the acceptable style when writing that specific style of variables, environment variables.
 
@@ -138,7 +136,7 @@ Some of the standard that guides this style are:
 
 `process.env` is important for configurations. It is used to store variables that might change between deployments (local and production), hides sensitive information that would have otherwise be hardcoded into the codebase.
 
-On the REPL, run `process.env`. It output a long object.
+On the REPL, run `process.env`. It outputs a long object, that's your environment variables.
 
 To get our hands dirty, create some custom variables in a `.env` file relative to the folder you're running the node process from.
 
@@ -147,24 +145,25 @@ To get our hands dirty, create some custom variables in a `.env` file relative t
 echo 'PORTAL=SEKX_10001' > .env
 ```
 
-In the REPL relative to the .env folder run `process.env`. Try find your newly defined variables. Or better still do `process.env.PORTAL`. Only that you wouldn't find PORTAL in the output and `process.env.PORTAL` returns `undefined`. 
+In the REPL relative to the .env folder run `process.env`, try find your newly defined variables. Only that you wouldn't find PORTAL in the output and `process.env.PORTAL` returns `undefined`. 
 
-You would manually load the env file if you want the variables to be included in your system's environment.
+Running `process.env` is not enough to view local variables in a local file (.env in this case), to preserve security risks, Node has made it a best practice to manually load your local .env file into your system variables.
 
-Start the REPL with `node --env-file=.env`. This loads the .env file in your REPL environment and add it to the rest of your environment
+We do this with `node --env-file=.env`. It starts your node exec and loads the .env file in your REPL environment together with the rest of your environment
 variables. `process.env.PORTAL` now returns "SEKX_10001". Celebrationssss 🍕
 
 ## Modules and npm (Node Package Manager)
 
-Node had its module system before Javascript's'. This system is called CommonJS.
+Node had its module system before Javascript's. This system is called **CommonJS**.
 
-The then Node's module system uses the `require()` function to import values into a module. Available to other modules through its `exports` (same as `module.exports`) property.
+The then Node's module system uses the `require()` function to import module values. 
+And exposes it values through the `exports` (same as `module.exports`) object.
 
-In javascript, a module is typically a file. Not all programming languages behave this way. For some, multiple modules can exist in a single file.
 
 **What is a module?**
 
-In recent versions, after JavaScript rolled out it own module system, we now have 2 combined module systems available for us. This later module system is called ES6 module, and the earlier one is Commonjs module. These modules are not compatible so you are forced to stick with one in your project. The recommended one is ES6 module except you are working in a legacy and large codebase written in CommonJS.
+In javascript, a module is typically a file. Not all programming languages behave this way. For some, multiple modules can exist in a single file.
+In recent versions, after JavaScript rolled out it own module system, we now have 2 combined module systems available for us. This later module system is called **ES6 module**, and the earlier one is **Commonjs module**. These modules are not compatible so you are forced to stick with one in your project. **The recommended one is ES6 module** except you are working in a legacy and large codebase written in CommonJS.
 
 Common js
 
@@ -203,21 +202,16 @@ For files that do not have an explicit .mjs or .cjs extension, Node looks into t
 </LongAside>
 ## Node Manager Packager
 
-On installing node, it is accompanied with the Node Package Manager, NPM. NPM is the official package manager for the JavaScript ecosystem.
+On installing node, it is accompanied with the Node Package Manager, NPM, the official package manager for the JavaScript ecosystem.
 
-NPM downloads and manage libraries you would be using in your code. It keep tracks of these dependencies (as well as other info about these dependencies) in files **package.json** and **package-lock.json** in _the root directory_.
+NPM downloads and manage libraries you would be using in your code. It keep tracks of these libraries ( called dependencies).
 
 Interesting Read [1]: Libraries or API;
 
-We aren't covering npm in detail here. You'll have many opportunity to learn about this manager as you go especially since you will most likely not build anything without it.
+We aren't covering npm in detail here. You'll have many opportunity to learn about this manager as you go especially since you will likely not build anything without it.
 
 ## Closing
 
-Although we have covered a lot in this chapter, we have only scratched the surface of basic node concepts. There are many more concepts to learn and understand.
-
-See this list for more:
-
-1. [Asynchronous and event driven](/learn/backend/node/003-async-concepts)
-2. [Core modules](../http)
+Although we have covered a lot in this chapter, we have only scratched the surface of basic node concepts. There are many more to come.
 
 If you have any questions, please ask them in the course discussion forum. If you are not sure how to do this, please refer to the [learn guide](/learn/guide).
