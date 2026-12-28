@@ -22,27 +22,27 @@ Node and the broader JavaScript ecosystem relies on **asynchronous  programming*
 
 ## The event loop
 
-The world we live in is an indefinite event loop. The year starts by `Jan. 1` ends by `Dec. 31`, only to start again the next day from `Jan. 1`. It is a loop, an unending cycle of days and months, with each day capturing amazing events.
+The world we live in is an indefinite event loop. The year starts by `Jan. 1` ends by `Dec. 31`, only to start again the next day as `Jan. 1`. It is a loop, an unending cycle of days and months, with each day capturing amazing events.
 
-Javascript exists in a loop too. It is an infinite cycle  where it waits for tasks, delivers them, then wait  again until it receives more tasks. It's similar to a worker who constantly checks for new jobs to do, completes them, and then sit waiting for the next one.
+Javascript exists in a loop too. It is an infinite cycle  that waits for tasks, delivers them, then wait  again until it receives more tasks. It's similar to a worker who constantly checks for new jobs to do, completes them, and then sit waiting for the next job.
 
 Thanks to this loop, Node can handle a lot of tasks on **a single execution thread**  where tasks run efficiently without creating multiple threads.
 
 ## Task may be sync or async
 
-By default, Javascript runs in sync (not async) from top to bottom. When the JS engine  reaches a line whose task takes a lot of time to complete, the rest of the lines below it would have to wait until the heavy duty line is done.
+By default, Javascript runs in sync (not async) from top to bottom. When the JS engine  reaches a line whose task takes a lot of time to complete, the rest of the lines below it would have to wait until the heavy duty line is completed.
 
-However if a task is marked as  **async***, the Javascript engine would read the next lines, and transfer  the marked task to a separate  stack outside the typical callstack. We now aren't waiting until the heavy duty line complete. 
+However if a task is marked as  **async***, the Javascript engine would read the next lines, and transfer  the marked task to a separate  stack outside the typical callstack instead of the default  waiting until the heavy duty line is completed. 
 
-Although we have a single execution thread in JavaScript by default, with the async superpowers, Javascript can do many heavy duty task by directing them to the OS/Kernel. After  the  async task  is done it moves to the task queue  to  be pickup to the callstack  after it is done with **the sync tasks**.
+Although we have a single execution thread in JavaScript, with the async superpowers, Javascript can do many heavy duty task by directing them to the micro  or macro queues.  These queues  are  where  the callstack pickup  tasks  after it is empty with nothing  else  to implement.
 
 ## What's async
 
-Async is short for **asynchronously**. It is both a concept and keyword in Node ( and JavaScript).
+Async is short for **asynchronous**. It is both a concept and keyword in Node ( and JavaScript).
 
-Node associates **async** operations ( or tasks) with **events**. Whenever they are triggered, they are run independently from other non-async operations in the callstack. And when done, it cedes its  (returned) values  to task  queue  where  the event loop  picks it up to the callstack to handle.
+Node associates **async** operations as an **event**. Whenever they are triggered, they are run independently outside the callstack. When done, it cedes its return values which are then  picked up to the callstack.
 
-Examples of async tasks ( or operations) are writing/reading a file, network fetches.
+Examples of async operations are writing/reading a file, network fetches.
 
 <LongAside subject="Explanation with some layman examples">
   For example, **a tailor sewing all by her is synchronous**. As a tailor, you can not stitch a cloth until you cut them. After cutting, weave ( depending on the material) before stitching and so on. Since it is just you, you can only do them one at a time.
@@ -57,9 +57,9 @@ Async operations take handlers. These handlers can be expressed in 3 broad patte
 
 ## Callbacks
 
-Before JavaScript gave us async by default, Node gave us Callbacks. Callbacks are functions that are called back in loop after an async task completes.
+Before JavaScript gave us async, Node had Callbacks. **Callbacks** are functions that do  something with the returned value of a  completed task.
 
-Imagine this, if the Mixer is done smoothing, a sound should peep.
+See an imaginary example: if the Mixer is done smoothing, a sound should peep.
 
 ```bash
 Mixer("be mixing", (err, done){
@@ -69,27 +69,29 @@ Mixer("be mixing", (err, done){
 })
 ```
 
-Another example would be reading from the drive or filesystem. Until recently with faster computers, it takes a substantial time to read from the drive. You don't want to delay your entire program waiting for a feedback.
+The `(err, done)` function passed  as second argument to Mixer is the callback.
+
+A  real life example would be reading from the drive or filesystem. 
+
+Until recently with faster computers, it took a substantial time to read from the  computer's drive. You don't want to delay your entire program waiting for a feedback.
 
 **Synchronously reading a file**
 
-```bash
+```js
 import {readFileSync} from "fs";
 
-let fileName
+let file
 console.log("Hello")
 // prints "Hello" -> GoToNextLine
 
-fileName = readFileSync('file.txt')
-// takes 10 secs -> after it is done reading file -> GoToNextLine
+file = readFileSync('file.txt')
+// takes 10 secs -> Don't go to next line until it completely read file -> GoToNextLine
 
-console.log(fileName)
-// prints "FileName.txt" -> ends
+console.log(file)
+// prints "Buffer<...>" -> ends
 ```
 
 <AsideNote note="Callback style">
-I make these mistakes myself so I think it is
-important to put a little more attention here.
 
 When writing a callback function for an async operation in node, it is important to keep these two vital points in mind:
 
@@ -100,21 +102,21 @@ When writing a callback function for an async operation in node, it is important
 
 **Asynchronously reading a file**
 
-```bash
+```js
 import { readFile } from "fs";
 
 let fileName
 console.log("Hello")
 // prints "Hello" -> GoToNextLine
 
-readFile('file', cb(err, done)=> {}) // assume it takes 10 secs to read the file
+readFile('file', cb(err, fileContent)=> {}) // assume it takes 10 secs to read the file
 // give the task to OS/Kernel -> GoToNextLine
 
 console.log(fileName)
 // prints undefined -> wait
 
 //after 10sec
-// cb() comes back
+// cb(err, fileContent) comes back
 ```
 
 <LongAside subject={'A little beyond: Async in series and parallel'}>
@@ -168,6 +170,8 @@ Our pattern forces JS to read the files in order.
 There are a number of ways to solve this aside doing the operations recursively. The problem with this approach is they are made one after the other which can be slow. There is a much more better approach below.
 
 ```bash
+// file: read-ex.mjs
+
 import fs from "fs";
 import path from "path";
 
@@ -190,80 +194,114 @@ fs.readdir("ddd", (err, files)=>{
 
 </LongAside>
 
-**Callbacks are great but they have their limitations** like the pyramid of doom ( also known as Callback Hell). In addition, Callback handlers weren't symbolic to async operations <RefN>2</RefN>. In fact, it is confusing because non-blocking functions use them too. They can also have major concerns with coupling.
+**Callbacks are great but they have their limitations**. A popular one is the pyramid of doom ( also known as Callback Hell). Also, Callback handlers aren't symbolic to async operations <RefN>2</RefN> because synchronous functions use them too.
 
-The community brought about **Promises** that can help handle these limitations better. Let's talk about it.
+**Promises** help handle these limitations better. Let's talk about it.
 
 ## Promises
 
-Instead of passing callback functions as argument to an async operation, a Promise is an object that allows us to handle (or better still watch for) success or failure of our async operations while separately chain multiple async calls to handle these events (instead of nesting with callbacks).
+Instead of passing callback functions as argument to an async operation, a **Promise** is an object that handles success or failure of an async operation better by providing a separate chain to handle its result.
 
-Let's promisify our previous callback. Promisifying is the transformation of callback based methods to promise.
+Let's promisify our previous callback-styled readFile function. 
+**Promisifying** is the transformation of callback based methods to use Promise style.
 
-```bash
-import { readFile } from 'fs';
+```js
+// file: test.js
 
-let filename;
+const {readFile} = require('fs')
 
-function promisify(fn){
-  return function(file, cb = ()=>{}){
-   return new Promise((resolve, reject)=>{
-      fn(file, (err, data)=> {
-        if(err) reject(err);
-        else resolve(data)
+const promisifiedReadFile = function (file) {
+  return new Promise((resolve, reject)=> {
+
+          readFile(file, 'utf-8', (err, content)=> {
+               if(err) reject(err);
+
+               resolve(content);
+        });
+  })
+}
+
+promisifiedReadFile('ex.txt').then(content=> console.log(content));
+```
+
+We'll  go further by creating our  own  promisify utility function that takes any  callback-styled function as  an parameter  and returns  a promisified  version
+
+```js
+// file: readFile.js
+
+const {readFile} = require('fs')
+
+const promisifiedReadFile = function (file) {
+  return new Promise((resolve, reject)=> {
+
+          readFile(file, 'utf-8', (err, content)=> {
+               if(err) reject(err);
+
+               resolve(content);
+        });
+  })
+}
+
+
+const promisify =  function(fn)  {
+  return function(...args)  {
+    return new Promise((resolve, reject)=> {
+      fn(...args, (err, content)=> {
+        if(err)  return reject(err);
+        resolve(content)
       })
     })
   }
 }
 
-const promisifiedReadFile = promisify(readFile);
-promisifiedReadFile('note.txt')
-  .then(data => console.log(data.toString()))
-  .catch(e => console.log(e))
+// promisifiedReadFile('ex.txt').then(content=> console.log(content));
+
+const promisifiedReadFileV2 = promisify(readFile);
+
+promisifiedReadFileV2('ex.txt', 'utf-8').then(content => console.log(content));
 ```
 
 The promisify function we used in the code above is in fact available for us as node util.
 
-```bash
-import { readFile } from 'node:fs';
-import { promisify } from 'node:util';
+```js
+// file: promisfy.js
 
-let filename;
+const {promisify} = require('util')
+const {readFile} = require('fs')
 
-const promisifiedReadFile = promisify(readFile);
-promisifiedReadFile('note.txt')
-  .then(data => console.log(data.toString()))
-  .catch(e => console.log(e))
+const promisifiedReadFileV2 = promisify(readFile);
+
+promisifiedReadFileV2('ex.txt', 'utf-8').then(content => console.log(content));
+
 ```
 
 ### The Async keyword
 
-Chaining promise handlers can be simpllified even more to feel like sync. There is the Async/Await keywords, they do these things:
+With the **async** and **await** keywords, chaining promise handlers can be further simplified to feel like sync (being read from top to bottom). The Async/Await keywords do these things:
 
-1. improve readability of async codes.
+1. improve readability of async codes, eliminating the `.then()` chains.
 2. simplifies variable scopes around async codes.
-3. improve error handling.
 
-```bash
-import { readFile } from 'node:fs';
-import { promisify } from 'node:util';
+```js
+//  file: test.mjs
 
-let filename;
-
-const promisifiedReadFile = promisify(readFile);
+import { readFile } from "node:fs"
+import { promisify } from "node:util"
 
 try {
-  const data = await promisifiedReadFile('note.txt');
-  console.log(data.toString());
-}catch(err){
-  console.log(err)
+  const promisifiedReadFile = promisify(readFile);
+
+  const resp  = await promisifiedReadFile('ex.txt', 'utf-8');
+  console.log(resp);
+} catch(err)  {
+  console.error(err)
 }
+
 ```
 
 <LongAside subject="The Event Loop">
 
-When dealing with async operations, it can sometimes be important to understand how multiple async operations and their handlers are managed or in what order they get back to the main thread. To answer these questions, we need to understand **The call stack**, **event queues** and the **the event loop**.
-
+When dealing with async operations, it is important to understand how multiple async operations and their handlers are managed or in what order they get back to the main thread. To answer these questions, we need to understand **The call stack**, **event queues** and the **the event loop**.  These concepts will be discussed in detail in more advanced modules.
 </LongAside>
 
 ## Listeners and Event Emitters
@@ -277,13 +315,15 @@ An Emitter object has two main features:
 
 To create an event emitter object, we can instantiate from the EventEmitter class or any class that extends it.
 
-```bash
-import fs from 'node:fs';
-import {EventEmitter} from 'node:events'
+```js
+// file:  test.mjs
+
+import { readFile } from 'node:fs';
+import { EventEmitter } from 'node:events';
 
 class ReaderEmitter extends EventEmitter {
-  readFile(file){
-    fs.readFile(file, (err, data)=> {
+  readFile(...args){
+    readFile(...args, (err, data)=> {
       if(err){
         this.emit('error', err);
         return
@@ -296,7 +336,7 @@ class ReaderEmitter extends EventEmitter {
 const reader = new ReaderEmitter();
 
 reader.on('data', data => { console.log(data) });
-reader.on('error', err=> { throw new Error(err) });
+reader.on('error', err => { throw new Error(err) });
 
 reader.readFile('note.txt')
 ```
@@ -305,7 +345,7 @@ reader.readFile('note.txt')
 
 - How exactly does an handler function get executed in the main thread after its async operation is done outside the main execution context?
 - If JS runs on a single thread, what thread does an async operation run on?
-- When a function is called/completed, it reference gets popped out of the call stack. How does JavaScript knows if an async task is completed? What is used to identify its reference?
+- When a function is called, it reference gets popped out of the call stack. How does JavaScript knows if an async task is completed? What is used to identify its reference?
 
 ## References
 
